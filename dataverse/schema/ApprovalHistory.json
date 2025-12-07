@@ -1,0 +1,87 @@
+{
+  "entityName": "cr_approvalhistory",
+  "displayName": "Approval History",
+  "pluralName": "Approval Histories",
+  "description": "Audit trail of approval actions",
+  "primaryAttribute": {
+    "name": "cr_approvalhistoryid",
+    "displayName": "Approval History ID",
+    "dataType": "Uniqueidentifier",
+    "isPrimaryKey": true
+  },
+  "attributes": [
+    {
+      "name": "cr_request",
+      "displayName": "Request",
+      "dataType": "Lookup",
+      "targetEntity": "cr_requests",
+      "isRequired": true
+    },
+    {
+      "name": "cr_approver",
+      "displayName": "Approver",
+      "dataType": "Lookup",
+      "targetEntity": "cr_users",
+      "isRequired": true
+    },
+    {
+      "name": "cr_action",
+      "displayName": "Action",
+      "dataType": "Picklist",
+      "isRequired": true,
+      "options": [
+        { "value": 1, "label": "Submitted" },
+        { "value": 2, "label": "Assigned" },
+        { "value": 3, "label": "Approved" },
+        { "value": 4, "label": "Rejected" },
+        { "value": 5, "label": "Delegated" },
+        { "value": 6, "label": "Escalated" }
+      ]
+    },
+    {
+      "name": "cr_actiondate",
+      "displayName": "Action Date",
+      "dataType": "DateTime",
+      "isRequired": true,
+      "defaultValue": "Now()"
+    },
+    {
+      "name": "cr_comments",
+      "displayName": "Comments",
+      "dataType": "Memo",
+      "maxLength": 2000
+    },
+    {
+      "name": "cr_previousstatus",
+      "displayName": "Previous Status",
+      "dataType": "String",
+      "maxLength": 50
+    },
+    {
+      "name": "cr_newstatus",
+      "displayName": "New Status",
+      "dataType": "String",
+      "maxLength": 50
+    },
+    {
+      "name": "cr_approvallevel",
+      "displayName": "Approval Level",
+      "dataType": "Integer"
+    }
+  ],
+  "relationships": [
+    {
+      "name": "cr_approvalhistory_request",
+      "relatedEntity": "cr_requests",
+      "type": "ManyToOne",
+      "referencingAttribute": "cr_request"
+    },
+    {
+      "name": "cr_approvalhistory_approver",
+      "relatedEntity": "cr_users",
+      "type": "ManyToOne",
+      "referencingAttribute": "cr_approver"
+    }
+  ]
+}
+

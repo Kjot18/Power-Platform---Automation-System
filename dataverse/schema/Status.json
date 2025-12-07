@@ -1,0 +1,119 @@
+{
+  "entityName": "cr_status",
+  "displayName": "Status",
+  "pluralName": "Statuses",
+  "description": "Status definitions for requests",
+  "primaryAttribute": {
+    "name": "cr_statusid",
+    "displayName": "Status ID",
+    "dataType": "Uniqueidentifier",
+    "isPrimaryKey": true
+  },
+  "attributes": [
+    {
+      "name": "cr_statusname",
+      "displayName": "Status Name",
+      "dataType": "String",
+      "maxLength": 50,
+      "isRequired": true
+    },
+    {
+      "name": "cr_statuscode",
+      "displayName": "Status Code",
+      "dataType": "String",
+      "maxLength": 20,
+      "isRequired": true,
+      "description": "Unique code for status (e.g., NEW, PENDING, APPROVED, REJECTED)"
+    },
+    {
+      "name": "cr_description",
+      "displayName": "Description",
+      "dataType": "Memo",
+      "maxLength": 500
+    },
+    {
+      "name": "cr_statusorder",
+      "displayName": "Status Order",
+      "dataType": "Integer",
+      "description": "Order for workflow progression"
+    },
+    {
+      "name": "cr_isactive",
+      "displayName": "Is Active",
+      "dataType": "Boolean",
+      "defaultValue": true
+    },
+    {
+      "name": "cr_color",
+      "displayName": "Color",
+      "dataType": "String",
+      "maxLength": 7,
+      "description": "Hex color code for UI display"
+    },
+    {
+      "name": "cr_requiresapproval",
+      "displayName": "Requires Approval",
+      "dataType": "Boolean",
+      "defaultValue": false
+    }
+  ],
+  "defaultRecords": [
+    {
+      "cr_statusname": "New",
+      "cr_statuscode": "NEW",
+      "cr_description": "Request has been submitted",
+      "cr_statusorder": 1,
+      "cr_color": "#0078D4",
+      "cr_requiresapproval": true
+    },
+    {
+      "cr_statusname": "Pending Approval",
+      "cr_statuscode": "PENDING",
+      "cr_description": "Awaiting approver review",
+      "cr_statusorder": 2,
+      "cr_color": "#FFAA44",
+      "cr_requiresapproval": true
+    },
+    {
+      "cr_statusname": "Approved",
+      "cr_statuscode": "APPROVED",
+      "cr_description": "Request has been approved",
+      "cr_statusorder": 3,
+      "cr_color": "#107C10",
+      "cr_requiresapproval": false
+    },
+    {
+      "cr_statusname": "Rejected",
+      "cr_statuscode": "REJECTED",
+      "cr_description": "Request has been rejected",
+      "cr_statusorder": 4,
+      "cr_color": "#D13438",
+      "cr_requiresapproval": false
+    },
+    {
+      "cr_statusname": "In Progress",
+      "cr_statuscode": "INPROGRESS",
+      "cr_description": "Request is being processed",
+      "cr_statusorder": 5,
+      "cr_color": "#0078D4",
+      "cr_requiresapproval": false
+    },
+    {
+      "cr_statusname": "Completed",
+      "cr_statuscode": "COMPLETED",
+      "cr_description": "Request has been completed",
+      "cr_statusorder": 6,
+      "cr_color": "#107C10",
+      "cr_requiresapproval": false
+    },
+    {
+      "cr_statusname": "Cancelled",
+      "cr_statuscode": "CANCELLED",
+      "cr_description": "Request has been cancelled",
+      "cr_statusorder": 7,
+      "cr_color": "#6B6B6B",
+      "cr_requiresapproval": false
+    }
+  ]
+}
+

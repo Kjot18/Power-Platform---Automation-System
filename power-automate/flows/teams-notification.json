@@ -1,0 +1,206 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_a_request_requires_attention": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          }
+        },
+        "metadata": {
+          "flowSystemMetadata": {
+            "swaggerOperationId": "OnUpdatedItems"
+          }
+        }
+      }
+    },
+    "actions": {
+      "Get_request_details": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          },
+          "method": "get",
+          "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(triggerOutputs()?['body/cr_requestid'])}"
+        }
+      },
+      "Check_if_high_priority": {
+        "type": "If",
+        "expression": {
+          "or": [
+            {
+              "equals": [
+                "@body('Get_request_details')?['cr_priority']",
+                "High"
+              ]
+            },
+            {
+              "equals": [
+                "@body('Get_request_details')?['cr_priority']",
+                "Urgent"
+              ]
+            }
+          ]
+        },
+        "actions": {
+          "Post_message_to_Teams_channel": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['teams']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/teams"
+              },
+              "method": "post",
+              "path": "/v1/teams/@{encodeURIComponent(parameters('TeamsTeamId'))}/channels/@{encodeURIComponent(parameters('TeamsChannelId'))}/messages",
+              "body": {
+                "body": {
+                  "contentType": "html",
+                  "content": "<h2>High Priority Request</h2><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Type:</strong> @{body('Get_request_details')?['cr_requesttype']}</p><p><strong>Priority:</strong> @{body('Get_request_details')?['cr_priority']}</p><p><strong>Requestor:</strong> @{body('Get_request_details')?['cr_requestor']?['cr_firstname']} @{body('Get_request_details')?['cr_requestor']?['cr_lastname']}</p><p><strong>Status:</strong> @{body('Get_request_details')?['cr_status']?['cr_statusname']}</p>"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Send_adaptive_card_to_approver": {
+        "type": "If",
+        "expression": {
+          "equals": [
+            "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+            "PENDING"
+          ]
+        },
+        "actions": {
+          "Post_adaptive_card": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['teams']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/teams"
+              },
+              "method": "post",
+              "path": "/v1/users/@{encodeURIComponent(body('Get_request_details')?['cr_approver']?['cr_email'])}/conversations",
+              "body": {
+                "type": "message",
+                "attachments": [
+                  {
+                    "contentType": "application/vnd.microsoft.card.adaptive",
+                    "content": {
+                      "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                      "type": "AdaptiveCard",
+                      "version": "1.2",
+                      "body": [
+                        {
+                          "type": "TextBlock",
+                          "text": "Request Approval Required",
+                          "weight": "Bolder",
+                          "size": "Large"
+                        },
+                        {
+                          "type": "FactSet",
+                          "facts": [
+                            {
+                              "title": "Request Number:",
+                              "value": "@{body('Get_request_details')?['cr_requestnumber']}"
+                            },
+                            {
+                              "title": "Title:",
+                              "value": "@{body('Get_request_details')?['cr_title']}"
+                            },
+                            {
+                              "title": "Type:",
+                              "value": "@{body('Get_request_details')?['cr_requesttype']}"
+                            },
+                            {
+                              "title": "Priority:",
+                              "value": "@{body('Get_request_details')?['cr_priority']}"
+                            },
+                            {
+                              "title": "Requestor:",
+                              "value": "@{body('Get_request_details')?['cr_requestor']?['cr_firstname']} @{body('Get_request_details')?['cr_requestor']?['cr_lastname']}"
+                            }
+                          ]
+                        }
+                      ],
+                      "actions": [
+                        {
+                          "type": "Action.OpenUrl",
+                          "title": "View Request",
+                          "url": "https://your-power-app-url.com/request/@{body('Get_request_details')?['cr_requestid']}"
+                        },
+                        {
+                          "type": "Action.Submit",
+                          "title": "Approve",
+                          "data": {
+                            "action": "approve",
+                            "requestId": "@{body('Get_request_details')?['cr_requestid']}"
+                          }
+                        },
+                        {
+                          "type": "Action.Submit",
+                          "title": "Reject",
+                          "data": {
+                            "action": "reject",
+                            "requestId": "@{body('Get_request_details')?['cr_requestid']}"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "kind": "PowerAutomate",
+  "parameters": {
+    "TeamsTeamId": {
+      "type": "string",
+      "defaultValue": "your-team-id"
+    },
+    "TeamsChannelId": {
+      "type": "string",
+      "defaultValue": "your-channel-id"
+    },
+    "$connections": {
+      "value": {
+        "commondataservice": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/commondataservice",
+          "connectionName": "commondataservice",
+          "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+        },
+        "teams": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/teams",
+          "connectionName": "teams",
+          "id": "/providers/Microsoft.PowerApps/apis/teams"
+        }
+      }
+    }
+  }
+}
+

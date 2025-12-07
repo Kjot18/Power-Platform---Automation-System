@@ -1,0 +1,287 @@
+{
+  "portalName": "Business Process Automation Portal",
+  "description": "Public portal for submitting and tracking business requests",
+  "authentication": {
+    "provider": "Azure AD B2C",
+    "allowAnonymous": false,
+    "requireEmailVerification": true
+  },
+  "pages": [
+    {
+      "name": "Home",
+      "url": "/",
+      "type": "Home",
+      "components": [
+        {
+          "type": "Hero",
+          "title": "Business Process Automation",
+          "subtitle": "Submit and track your requests",
+          "actions": [
+            {
+              "label": "Submit Request",
+              "url": "/submit-request"
+            },
+            {
+              "label": "Track Request",
+              "url": "/track-request"
+            }
+          ]
+        },
+        {
+          "type": "Features",
+          "items": [
+            {
+              "title": "IT Tickets",
+              "description": "Submit technical support requests",
+              "icon": "Laptop"
+            },
+            {
+              "title": "Leave Requests",
+              "description": "Request time off",
+              "icon": "Calendar"
+            },
+            {
+              "title": "Purchase Requests",
+              "description": "Submit procurement requests",
+              "icon": "ShoppingCart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Submit Request",
+      "url": "/submit-request",
+      "type": "Form",
+      "entity": "cr_requests",
+      "formFields": [
+        {
+          "name": "cr_requesttype",
+          "label": "Request Type",
+          "type": "Dropdown",
+          "required": true,
+          "options": [
+            { "value": 1, "label": "IT Ticket" },
+            { "value": 2, "label": "Leave Request" },
+            { "value": 3, "label": "Purchase Request" }
+          ]
+        },
+        {
+          "name": "cr_title",
+          "label": "Title",
+          "type": "Text",
+          "required": true,
+          "maxLength": 200
+        },
+        {
+          "name": "cr_description",
+          "label": "Description",
+          "type": "TextArea",
+          "required": true,
+          "maxLength": 2000
+        },
+        {
+          "name": "cr_priority",
+          "label": "Priority",
+          "type": "Dropdown",
+          "required": true,
+          "defaultValue": 2,
+          "options": [
+            { "value": 1, "label": "Low" },
+            { "value": 2, "label": "Normal" },
+            { "value": 3, "label": "High" },
+            { "value": 4, "label": "Urgent" }
+          ]
+        },
+        {
+          "name": "cr_category",
+          "label": "Category",
+          "type": "Text",
+          "required": false,
+          "maxLength": 100
+        }
+      ],
+      "conditionalFields": {
+        "Leave Request": [
+          {
+            "name": "cr_leavetype",
+            "label": "Leave Type",
+            "type": "Dropdown",
+            "options": [
+              { "value": 1, "label": "Vacation" },
+              { "value": 2, "label": "Sick Leave" },
+              { "value": 3, "label": "Personal" },
+              { "value": 4, "label": "Bereavement" },
+              { "value": 5, "label": "Other" }
+            ]
+          },
+          {
+            "name": "cr_startdate",
+            "label": "Start Date",
+            "type": "Date",
+            "required": true
+          },
+          {
+            "name": "cr_enddate",
+            "label": "End Date",
+            "type": "Date",
+            "required": true
+          }
+        ],
+        "Purchase Request": [
+          {
+            "name": "cr_amount",
+            "label": "Amount",
+            "type": "Currency",
+            "required": true
+          },
+          {
+            "name": "cr_vendor",
+            "label": "Vendor",
+            "type": "Text",
+            "maxLength": 100
+          }
+        ]
+      },
+      "fileUpload": {
+        "enabled": true,
+        "maxFileSize": 10485760,
+        "allowedTypes": ["pdf", "doc", "docx", "xls", "xlsx", "jpg", "png"]
+      },
+      "onSubmit": {
+        "action": "Create",
+        "redirect": "/request-confirmation",
+        "showSuccessMessage": true
+      }
+    },
+    {
+      "name": "Track Request",
+      "url": "/track-request",
+      "type": "Search",
+      "searchField": "cr_requestnumber",
+      "resultsPage": "/request-details"
+    },
+    {
+      "name": "Request Details",
+      "url": "/request-details",
+      "type": "Detail",
+      "entity": "cr_requests",
+      "lookupField": "cr_requestnumber",
+      "sections": [
+        {
+          "title": "Request Information",
+          "fields": [
+            "cr_requestnumber",
+            "cr_requesttype",
+            "cr_title",
+            "cr_description",
+            "cr_status",
+            "cr_priority",
+            "cr_submitteddate"
+          ]
+        },
+        {
+          "title": "Approval Information",
+          "fields": [
+            "cr_approver",
+            "cr_approvalcomments",
+            "cr_completeddate"
+          ],
+          "conditional": "cr_status.cr_statuscode = 'APPROVED' || cr_status.cr_statuscode = 'REJECTED'"
+        },
+        {
+          "title": "Request-Specific Details",
+          "fields": [
+            "cr_category",
+            "cr_amount",
+            "cr_startdate",
+            "cr_enddate",
+            "cr_leavetype"
+          ],
+          "conditional": "Show based on request type"
+        },
+        {
+          "title": "Attachments",
+          "type": "FileList",
+          "field": "cr_attachments"
+        },
+        {
+          "title": "Approval History",
+          "type": "RelatedRecords",
+          "entity": "cr_approvalhistory",
+          "relationship": "cr_request_approvalhistory"
+        }
+      ]
+    },
+    {
+      "name": "Request Confirmation",
+      "url": "/request-confirmation",
+      "type": "Confirmation",
+      "message": "Your request has been submitted successfully!",
+      "showRequestNumber": true,
+      "actions": [
+        {
+          "label": "Submit Another Request",
+          "url": "/submit-request"
+        },
+        {
+          "label": "Track This Request",
+          "url": "/track-request"
+        }
+      ]
+    },
+    {
+      "name": "My Requests",
+      "url": "/my-requests",
+      "type": "List",
+      "entity": "cr_requests",
+      "filter": "cr_requestor.cr_email = CurrentUser.Email",
+      "columns": [
+        "cr_requestnumber",
+        "cr_title",
+        "cr_requesttype",
+        "cr_status",
+        "cr_priority",
+        "cr_submitteddate"
+      ],
+      "sortBy": "cr_submitteddate",
+      "sortOrder": "Desc",
+      "pagination": {
+        "enabled": true,
+        "pageSize": 10
+      }
+    }
+  ],
+  "webTemplates": [
+    {
+      "name": "Request Status Badge",
+      "type": "Web Template",
+      "code": "<span class=\"status-badge status-{{status.code}}\">{{status.name}}</span>"
+    },
+    {
+      "name": "Request Type Icon",
+      "type": "Web Template",
+      "code": "<i class=\"icon-{{requestType}}\"></i>"
+    }
+  ],
+  "theming": {
+    "primaryColor": "#0078D4",
+    "secondaryColor": "#106EBE",
+    "successColor": "#107C10",
+    "warningColor": "#FFAA44",
+    "errorColor": "#D13438",
+    "fontFamily": "Segoe UI, Arial, sans-serif"
+  },
+  "permissions": {
+    "anonymous": {
+      "read": ["cr_requests", "cr_status"],
+      "create": ["cr_requests"]
+    },
+    "authenticated": {
+      "read": ["cr_requests", "cr_status", "cr_approvalhistory"],
+      "create": ["cr_requests"],
+      "update": ["cr_requests"]
+    }
+  }
+}
+

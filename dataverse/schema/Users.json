@@ -1,0 +1,105 @@
+{
+  "entityName": "cr_users",
+  "displayName": "Users",
+  "pluralName": "Users",
+  "description": "Extended user information for the Business Process Automation System",
+  "primaryAttribute": {
+    "name": "cr_userid",
+    "displayName": "User ID",
+    "dataType": "Uniqueidentifier",
+    "isPrimaryKey": true
+  },
+  "attributes": [
+    {
+      "name": "cr_employeeid",
+      "displayName": "Employee ID",
+      "dataType": "String",
+      "maxLength": 50,
+      "isRequired": true,
+      "description": "Unique employee identifier"
+    },
+    {
+      "name": "cr_firstname",
+      "displayName": "First Name",
+      "dataType": "String",
+      "maxLength": 100,
+      "isRequired": true
+    },
+    {
+      "name": "cr_lastname",
+      "displayName": "Last Name",
+      "dataType": "String",
+      "maxLength": 100,
+      "isRequired": true
+    },
+    {
+      "name": "cr_email",
+      "displayName": "Email",
+      "dataType": "String",
+      "maxLength": 255,
+      "isRequired": true,
+      "format": "Email"
+    },
+    {
+      "name": "cr_department",
+      "displayName": "Department",
+      "dataType": "Picklist",
+      "options": [
+        { "value": 1, "label": "IT" },
+        { "value": 2, "label": "HR" },
+        { "value": 3, "label": "Finance" },
+        { "value": 4, "label": "Operations" },
+        { "value": 5, "label": "Sales" },
+        { "value": 6, "label": "Marketing" }
+      ],
+      "isRequired": true
+    },
+    {
+      "name": "cr_manager",
+      "displayName": "Manager",
+      "dataType": "Lookup",
+      "targetEntity": "cr_users",
+      "description": "Reference to manager for approval routing"
+    },
+    {
+      "name": "cr_jobtitle",
+      "displayName": "Job Title",
+      "dataType": "String",
+      "maxLength": 100
+    },
+    {
+      "name": "cr_phone",
+      "displayName": "Phone",
+      "dataType": "String",
+      "maxLength": 20
+    },
+    {
+      "name": "cr_isactive",
+      "displayName": "Is Active",
+      "dataType": "Boolean",
+      "defaultValue": true
+    },
+    {
+      "name": "cr_azureaduserid",
+      "displayName": "Azure AD User ID",
+      "dataType": "String",
+      "maxLength": 255,
+      "description": "Link to Azure AD user for authentication"
+    }
+  ],
+  "relationships": [
+    {
+      "name": "cr_user_requests",
+      "relatedEntity": "cr_requests",
+      "type": "OneToMany",
+      "referencingAttribute": "cr_requestor"
+    },
+    {
+      "name": "cr_user_approvals",
+      "relatedEntity": "cr_requests",
+      "type": "OneToMany",
+      "referencingAttribute": "cr_approver"
+    }
+  ]
+}
+

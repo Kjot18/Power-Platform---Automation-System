@@ -1,0 +1,85 @@
+{
+  "relationships": [
+    {
+      "name": "cr_user_requests",
+      "parentEntity": "cr_users",
+      "childEntity": "cr_requests",
+      "parentAttribute": "cr_userid",
+      "childAttribute": "cr_requestor",
+      "type": "OneToMany",
+      "cascadeConfiguration": {
+        "assign": "Cascade",
+        "delete": "Restrict",
+        "merge": "Cascade",
+        "reparent": "Cascade",
+        "share": "Cascade",
+        "unshare": "Cascade"
+      }
+    },
+    {
+      "name": "cr_user_approvals",
+      "parentEntity": "cr_users",
+      "childEntity": "cr_requests",
+      "parentAttribute": "cr_userid",
+      "childAttribute": "cr_approver",
+      "type": "OneToMany",
+      "cascadeConfiguration": {
+        "assign": "Cascade",
+        "delete": "Restrict",
+        "merge": "Cascade",
+        "reparent": "Cascade",
+        "share": "Cascade",
+        "unshare": "Cascade"
+      }
+    },
+    {
+      "name": "cr_request_status",
+      "parentEntity": "cr_status",
+      "childEntity": "cr_requests",
+      "parentAttribute": "cr_statusid",
+      "childAttribute": "cr_status",
+      "type": "ManyToOne",
+      "cascadeConfiguration": {
+        "assign": "NoCascade",
+        "delete": "Restrict",
+        "merge": "NoCascade",
+        "reparent": "NoCascade",
+        "share": "NoCascade",
+        "unshare": "NoCascade"
+      }
+    },
+    {
+      "name": "cr_approver_user",
+      "parentEntity": "cr_users",
+      "childEntity": "cr_approvers",
+      "parentAttribute": "cr_userid",
+      "childAttribute": "cr_approver",
+      "type": "ManyToOne",
+      "cascadeConfiguration": {
+        "assign": "Cascade",
+        "delete": "Restrict",
+        "merge": "Cascade",
+        "reparent": "Cascade",
+        "share": "Cascade",
+        "unshare": "Cascade"
+      }
+    },
+    {
+      "name": "cr_request_approvalhistory",
+      "parentEntity": "cr_requests",
+      "childEntity": "cr_approvalhistory",
+      "parentAttribute": "cr_requestid",
+      "childAttribute": "cr_request",
+      "type": "OneToMany",
+      "cascadeConfiguration": {
+        "assign": "Cascade",
+        "delete": "Cascade",
+        "merge": "Cascade",
+        "reparent": "Cascade",
+        "share": "Cascade",
+        "unshare": "Cascade"
+      }
+    }
+  ]
+}
+

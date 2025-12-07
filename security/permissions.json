@@ -1,0 +1,131 @@
+{
+  "rowLevelSecurity": [
+    {
+      "entity": "cr_requests",
+      "rules": [
+        {
+          "name": "Users can view own requests",
+          "description": "Users can only see requests they created",
+          "condition": "cr_requestor.cr_userid = CurrentUser.cr_userid",
+          "appliesTo": ["Business Process Automation - Employee"]
+        },
+        {
+          "name": "Approvers can view assigned requests",
+          "description": "Approvers can see requests assigned to them",
+          "condition": "cr_approver.cr_userid = CurrentUser.cr_userid OR cr_requestor.cr_userid = CurrentUser.cr_userid",
+          "appliesTo": ["Business Process Automation - Approver"]
+        },
+        {
+          "name": "Managers can view department requests",
+          "description": "Department managers can see all requests in their department",
+          "condition": "cr_department = CurrentUser.cr_department",
+          "appliesTo": ["Business Process Automation - Department Manager"]
+        }
+      ]
+    },
+    {
+      "entity": "cr_approvalhistory",
+      "rules": [
+        {
+          "name": "Users can view approval history for own requests",
+          "description": "Users can see approval history for requests they created",
+          "condition": "cr_request.cr_requestor.cr_userid = CurrentUser.cr_userid",
+          "appliesTo": ["Business Process Automation - Employee"]
+        },
+        {
+          "name": "Approvers can view history for assigned requests",
+          "description": "Approvers can see approval history for requests they're assigned to",
+          "condition": "cr_request.cr_approver.cr_userid = CurrentUser.cr_userid OR cr_approver.cr_userid = CurrentUser.cr_userid",
+          "appliesTo": ["Business Process Automation - Approver"]
+        }
+      ]
+    },
+    {
+      "entity": "cr_users",
+      "rules": [
+        {
+          "name": "Users can view own profile",
+          "description": "Users can only see their own user record",
+          "condition": "cr_userid = CurrentUser.cr_userid",
+          "appliesTo": ["Business Process Automation - Employee"]
+        },
+        {
+          "name": "Approvers can view all users",
+          "description": "Approvers can see all user records for routing purposes",
+          "condition": "1 = 1",
+          "appliesTo": ["Business Process Automation - Approver", "Business Process Automation - Department Manager"]
+        }
+      ]
+    }
+  ],
+  "fieldLevelSecurity": [
+    {
+      "entity": "cr_requests",
+      "fields": [
+        {
+          "name": "cr_rejectionreason",
+          "restrictions": [
+            {
+              "role": "Business Process Automation - Employee",
+              "permission": "Read",
+              "description": "Employees can only read rejection reason for their own requests"
+            }
+          ]
+        },
+        {
+          "name": "cr_amount",
+          "restrictions": [
+            {
+              "role": "Business Process Automation - Employee",
+              "permission": "Read",
+              "description": "Employees can only read amount for their own requests"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "accessTeams": [
+    {
+      "name": "IT Department Team",
+      "description": "Team for IT department members",
+      "defaultAccess": "Read",
+      "entities": ["cr_requests", "cr_users"],
+      "filter": "cr_department = 'IT'"
+    },
+    {
+      "name": "HR Department Team",
+      "description": "Team for HR department members",
+      "defaultAccess": "Read",
+      "entities": ["cr_requests", "cr_users"],
+      "filter": "cr_department = 'HR'"
+    },
+    {
+      "name": "Finance Department Team",
+      "description": "Team for Finance department members",
+      "defaultAccess": "Read",
+      "entities": ["cr_requests", "cr_users"],
+      "filter": "cr_department = 'Finance'"
+    }
+  ],
+  "sharingRules": [
+    {
+      "entity": "cr_requests",
+      "rules": [
+        {
+          "name": "Share with approver",
+          "description": "Automatically share request with assigned approver",
+          "condition": "When cr_approver is set",
+          "action": "Grant Read/Write access to approver"
+        },
+        {
+          "name": "Share with requestor manager",
+          "description": "Share request with requestor's manager for visibility",
+          "condition": "When request is created",
+          "action": "Grant Read access to requestor's manager"
+        }
+      ]
+    }
+  ]
+}
+

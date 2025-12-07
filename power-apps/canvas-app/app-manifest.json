@@ -1,0 +1,95 @@
+{
+  "appName": "Business Process Automation - Request Portal",
+  "description": "Canvas app for employees to submit and manage business requests",
+  "version": "1.0.0",
+  "screens": [
+    {
+      "name": "HomeScreen",
+      "type": "Home",
+      "description": "Main navigation screen"
+    },
+    {
+      "name": "RequestListScreen",
+      "type": "List",
+      "description": "Display all user's requests"
+    },
+    {
+      "name": "NewRequestScreen",
+      "type": "Form",
+      "description": "Create new request"
+    },
+    {
+      "name": "RequestDetailScreen",
+      "type": "Detail",
+      "description": "View and manage request details"
+    },
+    {
+      "name": "ApprovalScreen",
+      "type": "Approval",
+      "description": "Screen for approvers to review requests"
+    }
+  ],
+  "dataSources": [
+    {
+      "name": "Dataverse_Requests",
+      "type": "Dataverse",
+      "entity": "cr_requests"
+    },
+    {
+      "name": "Dataverse_Users",
+      "type": "Dataverse",
+      "entity": "cr_users"
+    },
+    {
+      "name": "Dataverse_Status",
+      "type": "Dataverse",
+      "entity": "cr_status"
+    }
+  ],
+  "components": [
+    {
+      "name": "RequestCard",
+      "type": "Component",
+      "description": "Reusable card component for displaying request summary"
+    },
+    {
+      "name": "StatusBadge",
+      "type": "Component",
+      "description": "Reusable status indicator component"
+    },
+    {
+      "name": "ApprovalButton",
+      "type": "Component",
+      "description": "Reusable approval action button"
+    }
+  ],
+  "variables": [
+    {
+      "name": "CurrentUser",
+      "type": "Record",
+      "description": "Currently logged in user"
+    },
+    {
+      "name": "SelectedRequest",
+      "type": "Record",
+      "description": "Currently selected request"
+    },
+    {
+      "name": "RequestFilter",
+      "type": "String",
+      "description": "Filter for request list"
+    }
+  ],
+  "formulas": {
+    "GetCurrentUser": "LookUp(cr_users, cr_azureaduserid = User().Email)",
+    "GetMyRequests": "Filter(cr_requests, cr_requestor.cr_userid = CurrentUser.cr_userid)",
+    "GetPendingApprovals": "Filter(cr_requests, cr_approver.cr_userid = CurrentUser.cr_userid And cr_status.cr_statuscode = \"PENDING\")",
+    "FormatRequestNumber": "Concatenate(\"REQ-\", Text(Now(), \"yyyymmdd\"), \"-\", Text(Rand() * 10000, \"0000\"))"
+  },
+  "permissions": {
+    "read": ["cr_requests", "cr_users", "cr_status"],
+    "write": ["cr_requests"],
+    "create": ["cr_requests"]
+  }
+}
+

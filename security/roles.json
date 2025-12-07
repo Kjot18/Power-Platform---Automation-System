@@ -1,0 +1,358 @@
+{
+  "securityRoles": [
+    {
+      "name": "Business Process Automation - Employee",
+      "displayName": "Employee",
+      "description": "Standard employee role for submitting and viewing own requests",
+      "privileges": [
+        {
+          "entity": "cr_requests",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read own requests"
+            },
+            {
+              "type": "Create",
+              "scope": "User",
+              "description": "Create new requests"
+            },
+            {
+              "type": "Write",
+              "scope": "User",
+              "description": "Update own requests (only when status is NEW)"
+            }
+          ]
+        },
+        {
+          "entity": "cr_users",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read own user record"
+            }
+          ]
+        },
+        {
+          "entity": "cr_status",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all status records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvalhistory",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read approval history for own requests"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Business Process Automation - Approver",
+      "displayName": "Approver",
+      "description": "Role for users who can approve requests",
+      "privileges": [
+        {
+          "entity": "cr_requests",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read assigned requests and own requests"
+            },
+            {
+              "type": "Write",
+              "scope": "User",
+              "description": "Update assigned requests (approve/reject)"
+            },
+            {
+              "type": "Create",
+              "scope": "User",
+              "description": "Create new requests"
+            }
+          ]
+        },
+        {
+          "entity": "cr_users",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all user records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_status",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all status records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvalhistory",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read approval history for assigned requests"
+            },
+            {
+              "type": "Create",
+              "scope": "User",
+              "description": "Create approval history records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvers",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "User",
+              "description": "Read approver configuration"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Business Process Automation - Department Manager",
+      "displayName": "Department Manager",
+      "description": "Role for department managers with extended approval rights",
+      "privileges": [
+        {
+          "entity": "cr_requests",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "BusinessUnit",
+              "description": "Read all requests in department"
+            },
+            {
+              "type": "Write",
+              "scope": "BusinessUnit",
+              "description": "Update requests in department"
+            },
+            {
+              "type": "Create",
+              "scope": "User",
+              "description": "Create new requests"
+            }
+          ]
+        },
+        {
+          "entity": "cr_users",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "BusinessUnit",
+              "description": "Read users in department"
+            }
+          ]
+        },
+        {
+          "entity": "cr_status",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all status records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvalhistory",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "BusinessUnit",
+              "description": "Read approval history for department requests"
+            },
+            {
+              "type": "Create",
+              "scope": "User",
+              "description": "Create approval history records"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvers",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "BusinessUnit",
+              "description": "Read approver configuration for department"
+            },
+            {
+              "type": "Write",
+              "scope": "BusinessUnit",
+              "description": "Update approver configuration for department"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Business Process Automation - System Administrator",
+      "displayName": "System Administrator",
+      "description": "Full administrative access to all system functions",
+      "privileges": [
+        {
+          "entity": "cr_requests",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all requests"
+            },
+            {
+              "type": "Create",
+              "scope": "Organization",
+              "description": "Create requests"
+            },
+            {
+              "type": "Write",
+              "scope": "Organization",
+              "description": "Update all requests"
+            },
+            {
+              "type": "Delete",
+              "scope": "Organization",
+              "description": "Delete requests"
+            },
+            {
+              "type": "Append",
+              "scope": "Organization",
+              "description": "Append to requests"
+            },
+            {
+              "type": "AppendTo",
+              "scope": "Organization",
+              "description": "Append to requests"
+            }
+          ]
+        },
+        {
+          "entity": "cr_users",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all users"
+            },
+            {
+              "type": "Create",
+              "scope": "Organization",
+              "description": "Create users"
+            },
+            {
+              "type": "Write",
+              "scope": "Organization",
+              "description": "Update users"
+            },
+            {
+              "type": "Delete",
+              "scope": "Organization",
+              "description": "Delete users"
+            }
+          ]
+        },
+        {
+          "entity": "cr_status",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all statuses"
+            },
+            {
+              "type": "Create",
+              "scope": "Organization",
+              "description": "Create statuses"
+            },
+            {
+              "type": "Write",
+              "scope": "Organization",
+              "description": "Update statuses"
+            },
+            {
+              "type": "Delete",
+              "scope": "Organization",
+              "description": "Delete statuses"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvers",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all approvers"
+            },
+            {
+              "type": "Create",
+              "scope": "Organization",
+              "description": "Create approvers"
+            },
+            {
+              "type": "Write",
+              "scope": "Organization",
+              "description": "Update approvers"
+            },
+            {
+              "type": "Delete",
+              "scope": "Organization",
+              "description": "Delete approvers"
+            }
+          ]
+        },
+        {
+          "entity": "cr_approvalhistory",
+          "permissions": [
+            {
+              "type": "Read",
+              "scope": "Organization",
+              "description": "Read all approval history"
+            },
+            {
+              "type": "Create",
+              "scope": "Organization",
+              "description": "Create approval history"
+            },
+            {
+              "type": "Write",
+              "scope": "Organization",
+              "description": "Update approval history"
+            },
+            {
+              "type": "Delete",
+              "scope": "Organization",
+              "description": "Delete approval history"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "scopeDefinitions": {
+    "User": "User can only access records they own or are assigned to",
+    "BusinessUnit": "User can access records in their business unit/department",
+    "Organization": "User can access all records in the organization"
+  }
+}
+

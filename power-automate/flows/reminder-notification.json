@@ -1,0 +1,125 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "Recurrence": {
+        "type": "Recurrence",
+        "recurrence": {
+          "frequency": "Hour",
+          "interval": 24,
+          "timeZone": "UTC",
+          "startTime": "2024-01-01T09:00:00Z"
+        }
+      }
+    },
+    "actions": {
+      "Get_pending_requests": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          },
+          "method": "get",
+          "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items",
+          "queries": {
+            "$filter": "cr_status/cr_statuscode eq 'PENDING' and cr_submitteddate lt '@{addDays(utcNow(), -2)}'",
+            "$select": "cr_requestid,cr_requestnumber,cr_title,cr_approver,cr_priority,cr_submitteddate"
+          }
+        }
+      },
+      "Apply_to_each_pending_request": {
+        "type": "Foreach",
+        "foreach": "@body('Get_pending_requests')?['value']",
+        "actions": {
+          "Calculate_days_pending": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "DaysPending",
+              "value": "@div(sub(utcNow(), items('Apply_to_each_pending_request')?['cr_submitteddate']), 86400000)"
+            }
+          },
+          "Send_reminder_email": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['office365']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/office365"
+              },
+              "method": "post",
+              "path": "/v2/Mail/Send",
+              "body": {
+                "To": "@items('Apply_to_each_pending_request')?['cr_approver']?['cr_email']",
+                "Subject": "Reminder: Pending Request @{items('Apply_to_each_pending_request')?['cr_requestnumber']}",
+                "Body": "<p>This is a reminder that you have a pending request awaiting your approval.</p><p><strong>Request Number:</strong> @{items('Apply_to_each_pending_request')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{items('Apply_to_each_pending_request')?['cr_title']}</p><p><strong>Days Pending:</strong> @{variables('DaysPending')}</p><p><strong>Priority:</strong> @{items('Apply_to_each_pending_request')?['cr_priority']}</p><p>Please review and take action on this request.</p>",
+                "Importance": "Normal"
+              }
+            }
+          },
+          "Send_reminder_to_Teams": {
+            "type": "If",
+            "expression": {
+              "greater": [
+                "@variables('DaysPending')",
+                3
+              ]
+            },
+            "actions": {
+              "Post_to_Teams": {
+                "type": "ApiConnection",
+                "inputs": {
+                  "host": {
+                    "connection": {
+                      "name": "@parameters('$connections')['teams']['connectionId']"
+                    }
+                  },
+                  "api": {
+                    "id": "/providers/Microsoft.PowerApps/apis/teams"
+                  },
+                  "method": "post",
+                  "path": "/v1/users/@{encodeURIComponent(items('Apply_to_each_pending_request')?['cr_approver']?['cr_email'])}/conversations",
+                  "body": {
+                    "type": "message",
+                    "text": "Reminder: Request @{items('Apply_to_each_pending_request')?['cr_requestnumber']} has been pending for @{variables('DaysPending')} days. Please review and take action."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "kind": "PowerAutomate",
+  "parameters": {
+    "$connections": {
+      "value": {
+        "commondataservice": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/commondataservice",
+          "connectionName": "commondataservice",
+          "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+        },
+        "office365": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/office365",
+          "connectionName": "office365",
+          "id": "/providers/Microsoft.PowerApps/apis/office365"
+        },
+        "teams": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/teams",
+          "connectionName": "teams",
+          "id": "/providers/Microsoft.PowerApps/apis/teams"
+        }
+      }
+    }
+  }
+}
+

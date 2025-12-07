@@ -1,0 +1,223 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_a_request_status_changes": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          }
+        },
+        "metadata": {
+          "flowSystemMetadata": {
+            "swaggerOperationId": "OnUpdatedItems"
+          }
+        }
+      }
+    },
+    "actions": {
+      "Get_request_details": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          },
+          "method": "get",
+          "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(triggerOutputs()?['body/cr_requestid'])}"
+        }
+      },
+      "Determine_notification_recipients": {
+        "type": "Switch",
+        "expression": "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+        "cases": {
+          "NEW": {
+            "actions": {
+              "Set_recipients": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Recipients",
+                  "value": [
+                    "@body('Get_request_details')?['cr_requestor']?['cr_email']"
+                  ]
+                }
+              },
+              "Set_subject": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Subject",
+                  "value": "Request Submitted: @{body('Get_request_details')?['cr_requestnumber']}"
+                }
+              },
+              "Set_body": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Body",
+                  "value": "<p>Your request has been successfully submitted.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Status:</strong> @{body('Get_request_details')?['cr_status']?['cr_statusname']}</p>"
+                }
+              }
+            }
+          },
+          "PENDING": {
+            "actions": {
+              "Set_recipients": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Recipients",
+                  "value": [
+                    "@body('Get_request_details')?['cr_approver']?['cr_email']"
+                  ]
+                }
+              },
+              "Set_subject": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Subject",
+                  "value": "Action Required: Approve Request @{body('Get_request_details')?['cr_requestnumber']}"
+                }
+              },
+              "Set_body": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Body",
+                  "value": "<p>A request requires your approval.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Requestor:</strong> @{body('Get_request_details')?['cr_requestor']?['cr_firstname']} @{body('Get_request_details')?['cr_requestor']?['cr_lastname']}</p><p><strong>Priority:</strong> @{body('Get_request_details')?['cr_priority']}</p>"
+                }
+              }
+            }
+          },
+          "APPROVED": {
+            "actions": {
+              "Set_recipients": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Recipients",
+                  "value": [
+                    "@body('Get_request_details')?['cr_requestor']?['cr_email']"
+                  ]
+                }
+              },
+              "Set_subject": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Subject",
+                  "value": "Request Approved: @{body('Get_request_details')?['cr_requestnumber']}"
+                }
+              },
+              "Set_body": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Body",
+                  "value": "<p>Your request has been approved.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Approved by:</strong> @{body('Get_request_details')?['cr_approver']?['cr_firstname']} @{body('Get_request_details')?['cr_approver']?['cr_lastname']}</p>"
+                }
+              }
+            }
+          },
+          "REJECTED": {
+            "actions": {
+              "Set_recipients": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Recipients",
+                  "value": [
+                    "@body('Get_request_details')?['cr_requestor']?['cr_email']"
+                  ]
+                }
+              },
+              "Set_subject": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Subject",
+                  "value": "Request Rejected: @{body('Get_request_details')?['cr_requestnumber']}"
+                }
+              },
+              "Set_body": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Body",
+                  "value": "<p>Your request has been rejected.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Rejection Reason:</strong> @{body('Get_request_details')?['cr_rejectionreason']}</p>"
+                }
+              }
+            }
+          }
+        },
+        "default": {
+          "actions": {
+            "Set_recipients": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Recipients",
+                "value": [
+                  "@body('Get_request_details')?['cr_requestor']?['cr_email']"
+                ]
+              }
+            },
+            "Set_subject": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Subject",
+                "value": "Request Status Updated: @{body('Get_request_details')?['cr_requestnumber']}"
+              }
+            },
+            "Set_body": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Body",
+                "value": "<p>Your request status has been updated.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>New Status:</strong> @{body('Get_request_details')?['cr_status']?['cr_statusname']}</p>"
+              }
+            }
+          }
+        }
+      },
+      "Send_email": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['office365']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/office365"
+          },
+          "method": "post",
+          "path": "/v2/Mail/Send",
+          "body": {
+            "To": "@variables('Recipients')",
+            "Subject": "@variables('Subject')",
+            "Body": "@variables('Body')",
+            "Importance": "Normal"
+          }
+        }
+      }
+    }
+  },
+  "kind": "PowerAutomate",
+  "parameters": {
+    "$connections": {
+      "value": {
+        "commondataservice": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/commondataservice",
+          "connectionName": "commondataservice",
+          "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+        },
+        "office365": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/office365",
+          "connectionName": "office365",
+          "id": "/providers/Microsoft.PowerApps/apis/office365"
+        }
+      }
+    }
+  }
+}
+

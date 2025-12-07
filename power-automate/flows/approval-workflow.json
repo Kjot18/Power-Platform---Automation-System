@@ -1,0 +1,346 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {},
+    "triggers": {
+      "When_a_row_is_added_modified_or_deleted": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          }
+        },
+        "metadata": {
+          "flowSystemMetadata": {
+            "swaggerOperationId": "ListItems"
+          }
+        }
+      }
+    },
+    "actions": {
+      "Initialize_variable_RequestID": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "RequestID",
+              "type": "string",
+              "value": "@triggerOutputs()?['body/cr_requestid']"
+            }
+          ]
+        }
+      },
+      "Get_request_details": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['commondataservice']['connectionId']"
+            }
+          },
+          "api": {
+            "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+          },
+          "method": "get",
+          "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(variables('RequestID'))}"
+        }
+      },
+      "Check_request_status": {
+        "type": "If",
+        "expression": {
+          "equals": [
+            "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+            "NEW"
+          ]
+        },
+        "actions": {
+          "Determine_approver": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+              },
+              "method": "get",
+              "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_approvers'))}/items",
+              "queries": {
+                "$filter": "cr_requesttype eq '@{body('Get_request_details')?['cr_requesttype']}' and cr_department eq '@{body('Get_request_details')?['cr_department']}' and cr_isactive eq true",
+                "$orderby": "cr_approvallevel asc",
+                "$top": "1"
+              }
+            }
+          },
+          "Update_request_with_approver": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+              },
+              "method": "patch",
+              "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(variables('RequestID'))}",
+              "body": {
+                "cr_approver": "@body('Determine_approver')?['value']?[0]?['cr_approver']",
+                "cr_status": "@{body('Get_request_details')?['cr_status']}"
+              }
+            }
+          },
+          "Update_status_to_pending": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+              },
+              "method": "patch",
+              "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(variables('RequestID'))}",
+              "body": {
+                "cr_status": {
+                  "cr_statuscode": "PENDING"
+                }
+              }
+            }
+          },
+          "Create_approval_history": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+              },
+              "method": "post",
+              "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_approvalhistory'))}/items",
+              "body": {
+                "cr_request": {
+                  "cr_requestid": "@variables('RequestID')"
+                },
+                "cr_approver": "@body('Determine_approver')?['value']?[0]?['cr_approver']",
+                "cr_action": "Assigned",
+                "cr_actiondate": "@utcNow()",
+                "cr_newstatus": "PENDING"
+              }
+            }
+          },
+          "Send_notification_to_approver": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['office365']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/office365"
+              },
+              "method": "post",
+              "path": "/v2/Mail/Send",
+              "body": {
+                "To": "@body('Determine_approver')?['value']?[0]?['cr_approver']?['cr_email']",
+                "Subject": "New Request Pending Approval: @{body('Get_request_details')?['cr_requestnumber']}",
+                "Body": "<p>A new @{body('Get_request_details')?['cr_requesttype']} request requires your approval.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p><p><strong>Requestor:</strong> @{body('Get_request_details')?['cr_requestor']?['cr_firstname']} @{body('Get_request_details')?['cr_requestor']?['cr_lastname']}</p><p><strong>Priority:</strong> @{body('Get_request_details')?['cr_priority']}</p><p>Please review and approve or reject this request.</p>",
+                "Importance": "Normal"
+              }
+            }
+          }
+        }
+      },
+      "Handle_approval_response": {
+        "type": "If",
+        "expression": {
+          "or": [
+            {
+              "equals": [
+                "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+                "APPROVED"
+              ]
+            },
+            {
+              "equals": [
+                "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+                "REJECTED"
+              ]
+            }
+          ]
+        },
+        "actions": {
+          "Create_approval_history_entry": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+              },
+              "method": "post",
+              "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_approvalhistory'))}/items",
+              "body": {
+                "cr_request": {
+                  "cr_requestid": "@variables('RequestID')"
+                },
+                "cr_approver": "@body('Get_request_details')?['cr_approver']",
+                "cr_action": "@if(equals(body('Get_request_details')?['cr_status']?['cr_statuscode'], 'APPROVED'), 'Approved', 'Rejected')",
+                "cr_actiondate": "@utcNow()",
+                "cr_previousstatus": "PENDING",
+                "cr_newstatus": "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+                "cr_comments": "@body('Get_request_details')?['cr_approvalcomments']"
+              }
+            }
+          },
+          "Check_for_next_approver": {
+            "type": "If",
+            "expression": {
+              "equals": [
+                "@body('Get_request_details')?['cr_status']?['cr_statuscode']",
+                "APPROVED"
+              ]
+            },
+            "actions": {
+              "Get_next_approver": {
+                "type": "ApiConnection",
+                "inputs": {
+                  "host": {
+                    "connection": {
+                      "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                    }
+                  },
+                  "api": {
+                    "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+                  },
+                  "method": "get",
+                  "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_approvers'))}/items",
+                  "queries": {
+                    "$filter": "cr_requesttype eq '@{body('Get_request_details')?['cr_requesttype']}' and cr_department eq '@{body('Get_request_details')?['cr_department']}' and cr_approvallevel gt '@{body('Get_request_details')?['cr_approver']?['cr_approvallevel']}' and cr_isactive eq true",
+                    "$orderby": "cr_approvallevel asc",
+                    "$top": "1"
+                  }
+                }
+              },
+              "Route_to_next_approver": {
+                "type": "If",
+                "expression": {
+                  "greater": [
+                    "@length(body('Get_next_approver')?['value'])",
+                    0
+                  ]
+                },
+                "actions": {
+                  "Update_request_for_next_approver": {
+                    "type": "ApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connection": {
+                          "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                        }
+                      },
+                      "api": {
+                        "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+                      },
+                      "method": "patch",
+                      "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(variables('RequestID'))}",
+                      "body": {
+                        "cr_approver": "@body('Get_next_approver')?['value']?[0]?['cr_approver']",
+                        "cr_status": {
+                          "cr_statuscode": "PENDING"
+                        }
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "actions": {
+                    "Mark_as_fully_approved": {
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['commondataservice']['connectionId']"
+                          }
+                        },
+                        "api": {
+                          "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+                        },
+                        "method": "patch",
+                        "path": "/datasets/@{encodeURIComponent(encodeURIComponent('default.crm.dynamics.com'))}/tables/@{encodeURIComponent(encodeURIComponent('cr_requests'))}/items/@{encodeURIComponent(variables('RequestID'))}",
+                        "body": {
+                          "cr_status": {
+                            "cr_statuscode": "APPROVED"
+                          },
+                          "cr_completeddate": "@utcNow()"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Notify_requestor": {
+            "type": "ApiConnection",
+            "inputs": {
+              "host": {
+                "connection": {
+                  "name": "@parameters('$connections')['office365']['connectionId']"
+                }
+              },
+              "api": {
+                "id": "/providers/Microsoft.PowerApps/apis/office365"
+              },
+              "method": "post",
+              "path": "/v2/Mail/Send",
+              "body": {
+                "To": "@body('Get_request_details')?['cr_requestor']?['cr_email']",
+                "Subject": "Request @{body('Get_request_details')?['cr_status']?['cr_statuscode']}: @{body('Get_request_details')?['cr_requestnumber']}",
+                "Body": "<p>Your request has been <strong>@{body('Get_request_details')?['cr_status']?['cr_statuscode']}</strong>.</p><p><strong>Request Number:</strong> @{body('Get_request_details')?['cr_requestnumber']}</p><p><strong>Title:</strong> @{body('Get_request_details')?['cr_title']}</p>@if(equals(body('Get_request_details')?['cr_status']?['cr_statuscode'], 'REJECTED'), concat('<p><strong>Rejection Reason:</strong> ', body('Get_request_details')?['cr_rejectionreason'], '</p>'), '')",
+                "Importance": "Normal"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "kind": "PowerAutomate",
+  "runtimeConfiguration": {},
+  "parameters": {
+    "$connections": {
+      "value": {
+        "commondataservice": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/commondataservice",
+          "connectionName": "commondataservice",
+          "id": "/providers/Microsoft.PowerApps/apis/commondataservice"
+        },
+        "office365": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/office365",
+          "connectionName": "office365",
+          "id": "/providers/Microsoft.PowerApps/apis/office365"
+        }
+      }
+    }
+  }
+}
+

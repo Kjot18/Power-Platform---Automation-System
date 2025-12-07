@@ -1,0 +1,198 @@
+{
+  "entityName": "cr_requests",
+  "displayName": "Requests",
+  "pluralName": "Requests",
+  "description": "Main table for storing all types of business requests",
+  "primaryAttribute": {
+    "name": "cr_requestid",
+    "displayName": "Request ID",
+    "dataType": "Uniqueidentifier",
+    "isPrimaryKey": true
+  },
+  "attributes": [
+    {
+      "name": "cr_requestnumber",
+      "displayName": "Request Number",
+      "dataType": "String",
+      "maxLength": 50,
+      "isRequired": true,
+      "autoNumber": true,
+      "format": "REQ-{SEQNUM:6}",
+      "description": "Auto-generated request number"
+    },
+    {
+      "name": "cr_requesttype",
+      "displayName": "Request Type",
+      "dataType": "Picklist",
+      "isRequired": true,
+      "options": [
+        { "value": 1, "label": "IT Ticket" },
+        { "value": 2, "label": "Leave Request" },
+        { "value": 3, "label": "Purchase Request" }
+      ]
+    },
+    {
+      "name": "cr_title",
+      "displayName": "Title",
+      "dataType": "String",
+      "maxLength": 200,
+      "isRequired": true
+    },
+    {
+      "name": "cr_description",
+      "displayName": "Description",
+      "dataType": "Memo",
+      "maxLength": 2000,
+      "isRequired": true
+    },
+    {
+      "name": "cr_requestor",
+      "displayName": "Requestor",
+      "dataType": "Lookup",
+      "targetEntity": "cr_users",
+      "isRequired": true,
+      "description": "User who submitted the request"
+    },
+    {
+      "name": "cr_status",
+      "displayName": "Status",
+      "dataType": "Lookup",
+      "targetEntity": "cr_status",
+      "isRequired": true,
+      "defaultValue": "New"
+    },
+    {
+      "name": "cr_priority",
+      "displayName": "Priority",
+      "dataType": "Picklist",
+      "isRequired": true,
+      "defaultValue": 2,
+      "options": [
+        { "value": 1, "label": "Low" },
+        { "value": 2, "label": "Normal" },
+        { "value": 3, "label": "High" },
+        { "value": 4, "label": "Urgent" }
+      ]
+    },
+    {
+      "name": "cr_approver",
+      "displayName": "Current Approver",
+      "dataType": "Lookup",
+      "targetEntity": "cr_users",
+      "description": "User currently assigned to approve"
+    },
+    {
+      "name": "cr_submitteddate",
+      "displayName": "Submitted Date",
+      "dataType": "DateTime",
+      "isRequired": true,
+      "defaultValue": "Now()"
+    },
+    {
+      "name": "cr_duedate",
+      "displayName": "Due Date",
+      "dataType": "DateTime"
+    },
+    {
+      "name": "cr_completeddate",
+      "displayName": "Completed Date",
+      "dataType": "DateTime"
+    },
+    {
+      "name": "cr_approvalcomments",
+      "displayName": "Approval Comments",
+      "dataType": "Memo",
+      "maxLength": 2000
+    },
+    {
+      "name": "cr_rejectionreason",
+      "displayName": "Rejection Reason",
+      "dataType": "Memo",
+      "maxLength": 1000
+    },
+    {
+      "name": "cr_attachments",
+      "displayName": "Attachments",
+      "dataType": "File",
+      "description": "Supporting documents"
+    },
+    {
+      "name": "cr_department",
+      "displayName": "Department",
+      "dataType": "Picklist",
+      "options": [
+        { "value": 1, "label": "IT" },
+        { "value": 2, "label": "HR" },
+        { "value": 3, "label": "Finance" },
+        { "value": 4, "label": "Operations" },
+        { "value": 5, "label": "Sales" },
+        { "value": 6, "label": "Marketing" }
+      ]
+    },
+    {
+      "name": "cr_category",
+      "displayName": "Category",
+      "dataType": "String",
+      "maxLength": 100,
+      "description": "Request category (e.g., Hardware, Software, Vacation, etc.)"
+    },
+    {
+      "name": "cr_amount",
+      "displayName": "Amount",
+      "dataType": "Money",
+      "description": "For purchase requests"
+    },
+    {
+      "name": "cr_startdate",
+      "displayName": "Start Date",
+      "dataType": "DateTime",
+      "description": "For leave requests"
+    },
+    {
+      "name": "cr_enddate",
+      "displayName": "End Date",
+      "dataType": "DateTime",
+      "description": "For leave requests"
+    },
+    {
+      "name": "cr_leavetype",
+      "displayName": "Leave Type",
+      "dataType": "Picklist",
+      "options": [
+        { "value": 1, "label": "Vacation" },
+        { "value": 2, "label": "Sick Leave" },
+        { "value": 3, "label": "Personal" },
+        { "value": 4, "label": "Bereavement" },
+        { "value": 5, "label": "Other" }
+      ],
+      "description": "For leave requests"
+    }
+  ],
+  "relationships": [
+    {
+      "name": "cr_request_status",
+      "relatedEntity": "cr_status",
+      "type": "ManyToOne",
+      "referencingAttribute": "cr_status"
+    },
+    {
+      "name": "cr_request_requestor",
+      "relatedEntity": "cr_users",
+      "type": "ManyToOne",
+      "referencingAttribute": "cr_requestor"
+    },
+    {
+      "name": "cr_request_approver",
+      "relatedEntity": "cr_users",
+      "type": "ManyToOne",
+      "referencingAttribute": "cr_approver"
+    },
+    {
+      "name": "cr_request_approvalhistory",
+      "relatedEntity": "cr_approvalhistory",
+      "type": "OneToMany",
+      "referencingAttribute": "cr_request"
+    }
+  ]
+}
+
